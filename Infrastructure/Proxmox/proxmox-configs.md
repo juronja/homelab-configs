@@ -60,6 +60,24 @@ Go to node System > Network > vmbr0 and tick the VLAN aware option.
 1. Create a **directory** type disk with **ext4** filesystem. pvenode>Disks>Directory>Create: Directory
 2. Enable **Add storage** when creating
 
+### Additional steps for USB drives
+
+These settings prevent USB drives from failing to mount on system reboot. If the drive does not mount, backups can start writing data to root.
+
+```bash
+pvesm set backup-personal --is_mountpoint 1 # Assume the given path is an externally managed mountpoint and consider the storage offline if it is not mounted.
+sed -i 's|Options=defaults|Options=defaults,nofail,x-systemd.device-timeout=30s|' '/etc/systemd/system/mnt-pve-backup\x2dpersonal.mount' # Modify the mount options to include nofail and a timeout to prevent the system from hanging if the drive is not mounted.
+systemctl daemon-reload
+systemctl stop 'mnt-pve-backup\x2dpersonal.mount' # Stop the mount unit to unmount the drive
+chattr +i /mnt/pve/backup-personal # Set immutable flag on the directory to prevent rsync from writing to root if drive is unmounted
+lsattr -d /mnt/pve/backup-personal # List attributes of the directory and check the immutable flag
+systemctl start 'mnt-pve-backup\x2dpersonal.mount' # Start the mount unit
+```
+
+#### ⚠️ Future Maintenance Note
+
+If you ever need to modify or remove /mnt/pve/backup-personal while it is unmounted (for example, deleting the Proxmox storage or changing mount layout), you must first clear the flag with `chattr -i /mnt/pve/backup-personal` or the command will fail with `Operation not permitted`.
+
 ## Backup & Restore VMs
 
 You can use this to migrate VMs from one machine to another.
@@ -139,3 +157,4 @@ Alternatively you can use the community script:
 ```shell
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/pve/nic-offloading-fix.sh)"
 ```
+
