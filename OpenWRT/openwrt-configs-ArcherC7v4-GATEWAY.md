@@ -42,7 +42,7 @@ uci set dhcp.wan.ra='disable'
 uci set dhcp.wan.dhcpv6='disable'
 uci set dhcp.wan.ndp='disable'
 uci set firewall.@defaults[0].synflood_protect='1'
-uci set firewall.@defaults[0].input='ACCEPT'
+uci set firewall.@defaults[0].input='REJECT'
 uci set firewall.@defaults[0].output='ACCEPT'
 uci set firewall.@defaults[0].forward='REJECT'
 uci commit
@@ -317,7 +317,7 @@ uci commit
 uci set network.guest=interface
 uci set network.guest.proto="static"
 uci set network.guest.device='br-guest'
-uci set network.guest.ipaddr="192.168.4.1"
+uci set network.guest.ipaddr="10.9.4.1"
 uci set network.guest.netmask="255.255.255.0"
 uci set dhcp.guest=dhcp
 uci set dhcp.guest.interface='guest'
@@ -424,8 +424,6 @@ uci set firewall.@rule[-1].name='prod DHCP and DNS'
 uci set firewall.@rule[-1].src='prod'
 uci set firewall.@rule[-1].dest_port='53 67'
 uci set firewall.@rule[-1].target='ACCEPT'
-uci commit
-
 uci commit
 service network restart
 ```
